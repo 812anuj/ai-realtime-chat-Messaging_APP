@@ -1,0 +1,33 @@
+# Git and editor
+.git
+.git/**
+.vscode
+**/.DS_Store
+
+# Secrets and environment files
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+**/!.env.example
+
+# Python
+**/venv
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+
+# Node / Next.js
+**/node_modules
+**/.next
+**/out
+**/coverage
+**/tsconfig.tsbuildinfo
+
+# Local uploads and generated files
+backend/uploads
+**/*.log
