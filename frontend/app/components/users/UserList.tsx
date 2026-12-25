@@ -5,6 +5,7 @@ import { Search, UserPlus, Users, LoaderCircle } from "lucide-react";
 
 import type { User } from "../../types/auth";
 import { getAllUsers, searchUsers } from "../../lib/users";
+import { API_URL } from "../../lib/api";
 
 interface UserListProps {
   token: string;
@@ -114,9 +115,13 @@ export default function UserList({
               >
                 {user.avatar_url ? (
                   <img
-                    src={user.avatar_url}
+                    src={
+                      user.avatar_url.startsWith("http")
+                        ? user.avatar_url
+                        : `${API_URL}${user.avatar_url}`
+                    }
                     alt={user.username}
-                    className="h-11 w-11 rounded-full object-cover"
+                    className="h-11 w-11 shrink-0 rounded-full object-cover"
                   />
                 ) : (
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-bold">
@@ -128,10 +133,18 @@ export default function UserList({
                   <p className="truncate text-sm font-semibold">
                     {user.full_name || user.username}
                   </p>
+
                   <p className="truncate text-xs text-slate-400">
                     @{user.username}
                   </p>
-                  <div className="mt-1 flex items-center gap-1.5">
+
+                  {user.bio && (
+                    <p className="mt-2 line-clamp-2 text-xs text-slate-300">
+                      {user.bio}
+                    </p>
+                  )}
+
+                  <div className="mt-2 flex items-center gap-1.5">
                     <span
                       className={`h-2 w-2 rounded-full ${
                         user.is_online ? "bg-green-500" : "bg-slate-500"

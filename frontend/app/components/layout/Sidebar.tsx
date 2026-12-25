@@ -12,6 +12,7 @@ import {
 
 import type { User } from "../../types/auth";
 import type { Chat } from "../../types/chat";
+import { API_URL } from "../../lib/api";
 
 interface SidebarProps {
   user: User;
@@ -27,6 +28,7 @@ interface SidebarProps {
   onChangeView: (
     view: "chats" | "users" | "create-group" | "ai-chat"
   ) => void;
+  onOpenProfile: () => void;
 }
 
 export default function Sidebar({
@@ -38,6 +40,7 @@ export default function Sidebar({
   activeView,
   onChangeView,
   allUsers,
+  onOpenProfile,
 }: SidebarProps) {
   const getChatName = (chat: Chat) => {
     if (chat.chat_type === "group") {
@@ -57,6 +60,16 @@ export default function Sidebar({
       : "Unknown User";
   };
 
+  const getChatUser = (chat: Chat) => {
+    if (chat.chat_type === "group") return null;
+
+    const receiverId = chat.participant_ids.find(
+      (id) => id !== user.id
+    );
+
+    return allUsers.find((item) => item.id === receiverId) || null;
+  };
+
   return (
     <aside className="flex h-full w-full flex-col border-r border-slate-800 bg-slate-900 md:w-80">
       <div className="flex items-center gap-3 border-b border-slate-800 p-5">
@@ -70,10 +83,17 @@ export default function Sidebar({
       </div>
 
       <div className="border-b border-slate-800 p-5">
-        <div className="flex items-center gap-3">
+        <button
+          onClick={onOpenProfile}
+          className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-slate-800"
+        >
           {user.avatar_url ? (
             <img
-              src={user.avatar_url}
+              src={
+                user.avatar_url.startsWith("http")
+                  ? user.avatar_url
+                  : `${API_URL}${user.avatar_url}`
+              }
               alt={user.username}
               className="h-12 w-12 rounded-full object-cover"
             />
@@ -87,22 +107,26 @@ export default function Sidebar({
             <p className="truncate font-semibold text-white">
               {user.full_name || user.username}
             </p>
+
             <p className="truncate text-xs text-slate-400">
               {user.email}
             </p>
+
             <div className="mt-1 flex items-center gap-1.5">
               <span
                 className={`h-2 w-2 rounded-full ${
                   user.is_online ? "bg-green-500" : "bg-slate-500"
                 }`}
               />
+
               <span className="text-xs text-slate-400">
                 {user.is_online ? "Online" : "Offline"}
               </span>
             </div>
           </div>
-          <UserIcon size={18} className="text-slate-400" />
-        </div>
+
+          <UserIcon size={18} className="shrink-0 text-slate-400" />
+        </button>
       </div>
 
       {/* Navigation */}
@@ -189,25 +213,45 @@ export default function Sidebar({
                           : "hover:bg-slate-800"
                       }`}
                     >
-                      <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                          isGroup
-                            ? "bg-purple-600/20 text-purple-400"
-                            : "bg-slate-700 text-slate-300"
-                        }`}
-                      >
-                        {isGroup ? <Users size={20} /> : <UserIcon size={20} />}
-                      </div>
+                      {isGroup ? (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-purple-600/20 text-purple-400">
+                            <Users size={20} />
+                          </div>
+                        ) : (
+                          (() => {
+                            const chatUser = getChatUser(chat);
+
+                            return chatUser?.avatar_url ? (
+                              <img
+                                src={
+                                  chatUser.avatar_url.startsWith("http")
+                                    ? chatUser.avatar_url
+                                    : `${API_URL}${chatUser.avatar_url}`
+                                }
+                                alt={chatUser.username}
+                                className="h-11 w-11 shrink-0 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-700 text-slate-300">
+                                <UserIcon size={20} />
+                              </div>
+                            );
+                          })()
+                        )}
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-white">
                           {getChatName(chat)}
                         </p>
-                        <p className="text-xs text-slate-400">
-                          {isGroup
-                            ? `${onlineCount} member${onlineCount !== 1 ? "s" : ""} online`
-                            : "Private conversation"}
-                        </p>
+                        {isGroup ? (
+                          <p className="text-xs text-slate-400">
+                            {onlineCount} member{onlineCount !== 1 ? "s" : ""} online
+                          </p>
+                        ) : (
+                          <p className="truncate text-xs text-slate-400">
+                            {getChatUser(chat)?.bio || "Private conversation"}
+                          </p>
+                        )}
                       </div>
 
                       <span className="text-xs text-slate-500">

@@ -24,6 +24,9 @@ class UserResponse(BaseModel):
     id: int
     username: str
     email: str
+    full_name: str | None = None
+    bio: str | None = None
+    avatar_url: str | None = None
     is_online: bool
 
 # Data required when logging in

@@ -10,6 +10,7 @@ import UserList from "./components/users/UserList";
 import CreateGroup from "./components/groups/CreateGroup";
 import GroupDetails from "./components/groups/GroupDetails";
 import AIChat from "./components/ai/AIChat";
+import ProfileSettings from "./components/profile/ProfileSettings";
 
 import { getAllUsers } from "./lib/users";
 import {
@@ -34,6 +35,7 @@ export default function DashboardPage() {
   const [activeView, setActiveView] = useState<
     "chats" | "users" | "create-group" | "ai-chat"
   >("chats");
+  const [showProfileSettings, setShowProfileSettings] = useState(false);
   const [token, setToken] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [chats, setChats] = useState<Chat[]>([]);
@@ -369,6 +371,10 @@ export default function DashboardPage() {
     );
   };
 
+  const handleProfileUpdated = (updatedUser: User) => {
+    setUser(updatedUser);
+  };
+
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
@@ -415,6 +421,7 @@ export default function DashboardPage() {
       activeView={activeView}
       onChangeView={setActiveView}
       allUsers={allUsers}
+      onOpenProfile={() => setShowProfileSettings(true)}
     />
 
     <div className="flex min-w-0 flex-1 flex-col">
@@ -474,5 +481,13 @@ export default function DashboardPage() {
   />
 )}
     </div>
+    {showProfileSettings && (
+      <ProfileSettings
+        user={user}
+        token={token}
+        onClose={() => setShowProfileSettings(false)}
+        onUpdated={handleProfileUpdated}
+      />
+    )}
   </main>
 );}
