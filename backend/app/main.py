@@ -30,7 +30,7 @@ app.mount(
 # Allow our Next.js frontend to communicate with FastAPI
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000","http://192.168.0.154:3000",],
+    allow_origins=["http://localhost:3000","http://192.168.0.154:3000","https://frontend-ten-lake-26.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
