@@ -75,6 +75,9 @@ ai-realtime-chat/
 │   │   │   ├── profile/
 │   │   │   └── users/
 │   │   ├── lib/
+|   |   ├── dashboard
+|   |   ├── login
+|   |   ├── register
 │   │   ├── types/
 │   │   └── page.tsx
 │   ├── public/

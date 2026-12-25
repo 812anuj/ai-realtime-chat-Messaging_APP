@@ -74,6 +74,9 @@ ai-realtime-chat/
 │   │   │   ├── layout/
 │   │   │   ├── profile/
 │   │   │   └── users/
+|   |   ├── dashboard
+|   |   ├── login
+|   |   ├── register
 │   │   ├── lib/
 │   │   ├── types/
 │   │   ├── globals.css
