@@ -1,493 +1,187 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { LoaderCircle, AlertCircle } from "lucide-react";
-
-import Sidebar from "./components/layout/Sidebar";
-import ChatWindow from "./components/chat/ChatWindow";
-import UserList from "./components/users/UserList";
-import CreateGroup from "./components/groups/CreateGroup";
-import GroupDetails from "./components/groups/GroupDetails";
-import AIChat from "./components/ai/AIChat";
-import ProfileSettings from "./components/profile/ProfileSettings";
-
-import { getAllUsers } from "./lib/users";
+import Link from "next/link";
 import {
-  getMyProfile,
-  getMyChats,
-  getChatMessages,
-  sendChatMessage,
-  editChatMessage,
-  deleteChatMessage,
-  createPrivateChat,
-} from "./lib/chat";
+  MessageCircle,
+  Users,
+  Sparkles,
+  ShieldCheck,
+  ArrowRight,
+  Zap,
+  Bot,
+  MessagesSquare,
+} from "lucide-react";
 
-import type { User } from "./types/auth";
-import type { Chat, Message, TypingUser } from "./types/chat";
+export default function WelcomePage() {
+  return (
+    <main className="min-h-screen overflow-hidden bg-slate-950 text-white">
+      {/* Background effects */}
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+        <div className="absolute -right-40 top-40 h-96 w-96 rounded-full bg-purple-600/20 blur-[120px]" />
+      </div>
 
-const WS_URL =
-  process.env.NEXT_PUBLIC_WS_URL || "ws://127.0.0.1:8000";
+      {/* Navbar */}
+      <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/30">
+            <MessagesSquare size={24} />
+          </div>
+          <span className="text-2xl font-bold tracking-tight">
+            Chat<span className="text-indigo-400">Flow</span>
+          </span>
+        </Link>
 
-export default function DashboardPage() {
-  const router = useRouter();
-  const [allUsers, setAllUsers] = useState<User[]>([]);
-  const [activeView, setActiveView] = useState<
-    "chats" | "users" | "create-group" | "ai-chat"
-  >("chats");
-  const [showProfileSettings, setShowProfileSettings] = useState(false);
-  const [token, setToken] = useState("");
-  const [user, setUser] = useState<User | null>(null);
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [activeChat, setActiveChat] = useState<Chat | null>(null);
-  const [showGroupDetails, setShowGroupDetails] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
-  const [userStatuses, setUserStatuses] = useState<
-    Record<number, { username: string; is_online: boolean }>
-  >({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const socketRef = useRef<WebSocket | null>(null);
-
-  // Load authentication, profile and chats
-  useEffect(() => {
-    const accessToken = localStorage.getItem("access_token");
-
-    if (!accessToken) {
-      router.replace("/login");
-      return;
-    }
-
-    setToken(accessToken);
-
-    const loadDashboard = async () => {
-      try {
-        const [profileData, chatData, usersData] = await Promise.all([
-          getMyProfile(accessToken),
-          getMyChats(accessToken),
-          getAllUsers(accessToken, 0, 100),
-        ]);
-
-        setUser(profileData);
-        setChats(chatData);
-        setAllUsers(usersData);
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Unable to load dashboard.";
-
-        setError(message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadDashboard();
-  }, [router]);
-
-  // Select conversation and load messages
-  const handleSelectChat = useCallback(
-    async (chat: Chat) => {
-      setActiveChat(chat);
-      setShowGroupDetails(false);
-      setMessages([]);
-      setTypingUsers([]);
-      setError("");
-
-      try {
-        const data = await getChatMessages(token, chat.id);
-
-        setMessages(
-          [...data].sort(
-            (a, b) =>
-              new Date(a.created_at).getTime() -
-              new Date(b.created_at).getTime()
-          )
-        );
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Unable to load messages."
-        );
-      }
-    },
-    [token]
-  );
-
-  
-
-  const handleStartPrivateChat = async (selectedUser: User) => {
-    if (!token) return;
-
-    try {
-      setError("");
-
-      const privateChat = await createPrivateChat(
-        token,
-        selectedUser.id
-      );
-
-      const updatedChats = await getMyChats(token);
-      setChats(updatedChats);
-
-      setActiveView("chats");
-
-      await handleSelectChat(privateChat);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to start private chat."
-      );
-    }
-  };
-
-  const handleGroupCreated = async () => {
-    const updatedChats = await getMyChats(token);
-
-    setChats(updatedChats);
-    setActiveView("chats");
-  };
-
-  const handleGroupDeleted = async () => {
-    const updatedChats = await getMyChats(token);
-
-    setChats(updatedChats);
-    setActiveChat(null);
-    setMessages([]);
-    setTypingUsers([]);
-    setShowGroupDetails(false);
-    setActiveView("chats");
-    setError("");
-  };
-
-  // Connect WebSocket
-  useEffect(() => {
-    if (!token || !activeChat) return;
-
-    const socket = new WebSocket(
-      `${WS_URL}/chats/ws/${activeChat.id}?token=${encodeURIComponent(token)}`
-    );
-
-    socketRef.current = socket;
-
-    socket.onopen = () => {
-  console.log("WebSocket connected successfully");
-
-  setUser((previous) =>
-    previous ? { ...previous, is_online: true } : previous
-  );
-};
-
-    socket.onmessage = (event: MessageEvent) => {
-      try {
-        const data = JSON.parse(event.data) as Partial<Message> & {
-            event?: string;
-            message_id?: number;
-            user_id?: number;
-            username?: string;
-            is_typing?: boolean;
-            is_online?: boolean;
-          };
-
-        // New message
-        if (!data.event && data.id !== undefined) {
-          const newMessage = data as Message;
-
-          if (newMessage.chat_id !== activeChat.id) return;
-
-          setMessages((previous) => {
-            if (previous.some((item) => item.id === newMessage.id)) {
-              return previous;
-            }
-
-            return [...previous, newMessage];
-          });
-        }
-
-        // Typing start / stop events
-        if (
-          data.event === "typing" ||
-          data.event === "typing_start" ||
-          data.event === "typing_stop"
-        ) {
-          if (data.user_id === undefined) return;
-
-          const isTyping =
-            typeof data.is_typing === "boolean"
-              ? data.is_typing
-              : data.event !== "typing_stop";
-
-          setTypingUsers((previous) => {
-            if (isTyping) {
-              if (previous.some((item) => item.user_id === data.user_id)) {
-                return previous;
-              }
-
-              return [
-                ...previous,
-                {
-                  user_id: data.user_id!,
-                  username: data.username || "Someone",
-                },
-              ];
-            }
-
-            return previous.filter(
-              (item) => item.user_id !== data.user_id
-            );
-          });
-        }
-        
-        // Online / Offline status events
-        if (
-          data.event === "user_status" &&
-          data.user_id !== undefined &&
-          typeof data.is_online === "boolean"
-        ) {console.log("Received user status:", {
-  user_id: data.user_id,
-  username: data.username,
-  is_online: data.is_online,
-});
-          setUserStatuses((previous) => ({
-            ...previous,
-            [data.user_id!]: {
-              username: data.username || "Unknown",
-              is_online: data.is_online!,
-            },
-            
-          }));
-        }
-        // Edited message
-        if (data.event === "message_edited" && data.message_id) {
-          setMessages((previous) =>
-            previous.map((item) =>
-              item.id === data.message_id
-                ? {
-                    ...item,
-                    content: data.content ?? item.content,
-                    is_edited: data.is_edited ?? true,
-                  }
-                : item
-            )
-          );
-        }
-
-        // Deleted message
-        if (data.event === "message_deleted" && data.message_id) {
-          setMessages((previous) =>
-            previous.filter((item) => item.id !== data.message_id)
-          );
-        }
-      } catch (err) {
-        console.error("WebSocket message error:", err);
-      }
-    };
-
-    socket.onerror = () => {
-      console.error("WebSocket connection error.");
-    };
-
-    return () => {
-      socket.close();
-
-      if (socketRef.current === socket) {
-        socketRef.current = null;
-      }
-    };
-  }, [token, activeChat]);
-
-  // Send typing event through WebSocket
-  const handleTyping = useCallback((isTyping: boolean) => {
-    const socket = socketRef.current;
-
-    if (!socket || socket.readyState !== WebSocket.OPEN) {
-      return;
-    }
-
-    socket.send(
-      JSON.stringify({
-        event: isTyping ? "typing_start" : "typing_stop",
-      })
-    );
-  }, []);
-
-  // Send message through REST API
-  const handleSendMessage = async (content: string) => {
-    if (!activeChat || !token) return;
-
-    const sentMessage = await sendChatMessage(
-      token,
-      activeChat.id,
-      content
-    );
-
-    setMessages((previous) => {
-      if (previous.some((item) => item.id === sentMessage.id)) {
-        return previous;
-      }
-
-      return [...previous, sentMessage];
-    });
-  };
-
-  const handleEditMessage = async (
-    messageId: number,
-    content: string
-  ) => {
-    if (!activeChat || !token) return;
-
-    await editChatMessage(
-      token,
-      activeChat.id,
-      messageId,
-      content
-    );
-
-    setMessages((previous) =>
-      previous.map((item) =>
-        item.id === messageId
-          ? {
-              ...item,
-              content,
-              is_edited: true,
-            }
-          : item
-      )
-    );
-  };
-
-  const handleDeleteMessage = async (messageId: number) => {
-    if (!activeChat || !token) return;
-
-    await deleteChatMessage(
-      token,
-      activeChat.id,
-      messageId
-    );
-
-    setMessages((previous) =>
-      previous.filter((item) => item.id !== messageId)
-    );
-  };
-
-  const handleProfileUpdated = (updatedUser: User) => {
-    setUser(updatedUser);
-  };
-
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <LoaderCircle className="animate-spin text-indigo-500" size={36} />
-          <p className="text-sm text-slate-400">
-            Loading your dashboard...
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
-        <div className="max-w-md text-center">
-          <AlertCircle className="mx-auto mb-3 text-red-400" size={36} />
-          <h2 className="text-xl font-semibold">
-            Unable to load dashboard
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            {error || "Please sign in again."}
-          </p>
-          <button
-            onClick={() => router.replace("/login")}
-            className="mt-5 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold hover:bg-indigo-500"
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white"
           >
-            Go to Login
-          </button>
+            Login
+          </Link>
+
+          <Link
+            href="/register"
+            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500"
+          >
+            Create Account
+          </Link>
         </div>
-      </main>
-    );
-  }
+      </nav>
+
+      {/* Hero */}
+      <section className="relative z-10 mx-auto flex min-h-[75vh] max-w-7xl flex-col items-center justify-center px-6 py-20 text-center">
+        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-sm text-indigo-300">
+          <Sparkles size={16} />
+          Real-time Messaging Meets Artificial Intelligence
+        </div>
+
+        <h1 className="max-w-4xl text-5xl font-extrabold leading-tight tracking-tight sm:text-6xl lg:text-7xl">
+          Connect. Chat.
+          <span className="block bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+            Create Together.
+          </span>
+        </h1>
+
+        <p className="mt-7 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">
+          Experience a smarter way to communicate. Enjoy seamless
+          real-time messaging, connect with communities, and get
+          intelligent assistance with AI — all in one place.
+        </p>
+
+        <div className="mt-10 flex w-full flex-col justify-center gap-4 sm:w-auto sm:flex-row">
+          <Link
+            href="/login"
+            className="group flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-semibold shadow-xl shadow-indigo-600/20 transition hover:-translate-y-1 hover:bg-indigo-500"
+          >
+            Login to ChatFlow
+            <ArrowRight
+              size={18}
+              className="transition group-hover:translate-x-1"
+            />
+          </Link>
+
+          <Link
+            href="/register"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-white/5 px-8 py-4 font-semibold transition hover:-translate-y-1 hover:border-indigo-500 hover:bg-indigo-500/10"
+          >
+            <MessageCircle size={18} />
+            Create Free Account
+          </Link>
+        </div>
+
+        <div className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-slate-500">
+          <span className="flex items-center gap-2">
+            <ShieldCheck size={16} className="text-emerald-400" />
+            Secure Authentication
+          </span>
+          <span className="flex items-center gap-2">
+            <Zap size={16} className="text-yellow-400" />
+            Real-time Communication
+          </span>
+          <span className="flex items-center gap-2">
+            <Sparkles size={16} className="text-purple-400" />
+            AI Powered
+          </span>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="relative z-10 mx-auto max-w-7xl px-6 pb-24 lg:px-10">
+        <div className="mb-12 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-400">
+            What makes ChatFlow special?
+          </p>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+            Everything you need to stay connected
+          </h2>
+          <p className="mt-4 text-slate-400">
+            Powerful communication features in one simple platform.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <FeatureCard
+            icon={<MessageCircle size={25} />}
+            title="Real-time Messaging"
+            description="Send and receive messages instantly with private conversations, group chats, and live typing indicators."
+            color="indigo"
+          />
+
+          <FeatureCard
+            icon={<Bot size={25} />}
+            title="AI Assistant"
+            description="Get intelligent answers and assistance through AI-powered conversations whenever you need them."
+            color="purple"
+          />
+
+          <FeatureCard
+            icon={<Users size={25} />}
+            title="Connect with People"
+            description="Discover users, create communities, manage your profile, and see who's online."
+            color="pink"
+          />
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-slate-800 px-6 py-7 text-center text-sm text-slate-500">
+        © 2027 ChatFlow. Built for better conversations.
+      </footer>
+    </main>
+  );
+}
+
+function FeatureCard({
+  icon,
+  title,
+  description,
+  color,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  color: "indigo" | "purple" | "pink";
+}) {
+  const colors = {
+    indigo: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+    purple: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+    pink: "bg-pink-500/10 text-pink-400 border-pink-500/20",
+  };
 
   return (
-  <main className="flex h-screen overflow-hidden bg-slate-950 text-white">
-    <Sidebar
-      user={user}
-      chats={chats}
-      activeChatId={activeChat?.id ?? null}
-      onSelectChat={handleSelectChat}
-      userStatuses={userStatuses}
-      activeView={activeView}
-      onChangeView={setActiveView}
-      allUsers={allUsers}
-      onOpenProfile={() => setShowProfileSettings(true)}
-    />
+    <div className="group rounded-2xl border border-slate-800 bg-slate-900/60 p-7 transition duration-300 hover:-translate-y-2 hover:border-indigo-500/40 hover:bg-slate-900">
+      <div
+        className={`mb-6 flex h-14 w-14 items-center justify-center rounded-xl border ${colors[color]}`}
+      >
+        {icon}
+      </div>
 
-    <div className="flex min-w-0 flex-1 flex-col">
-      {error && (
-        <div className="border-b border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-400">
-          {error}
-        </div>
-      )}
+      <h3 className="text-xl font-bold">{title}</h3>
 
-      {activeView === "ai-chat" ? (
-  <AIChat token={token} />
-) : activeView === "users" ? (
-  <UserList
-    token={token}
-    onStartChat={handleStartPrivateChat}
-  />
-) : activeView === "create-group" ? (
-  <CreateGroup
-    token={token}
-    onGroupCreated={handleGroupCreated}
-    onCancel={() => setActiveView("chats")}
-  />
-) : showGroupDetails && activeChat?.chat_type === "group" ? (
-  <GroupDetails
-    token={token}
-    chatId={activeChat.id}
-    currentUserId={user.id}
-    onClose={() => setShowGroupDetails(false)}
-    onGroupDeleted={handleGroupDeleted}
-  />
-) : (
-  <ChatWindow
-    chat={activeChat}
-    messages={messages}
-    currentUserId={user.id}
-    typingUsers={typingUsers}
-    onSendMessage={handleSendMessage}
-    onTyping={handleTyping}
-    onEditMessage={handleEditMessage}
-    onDeleteMessage={handleDeleteMessage}
-    receiverName={
-      allUsers.find(
-        (item) =>
-          item.id === activeChat?.participant_ids.find(
-            (id) => id !== user.id
-          )
-      )?.full_name ||
-      allUsers.find(
-        (item) =>
-          item.id === activeChat?.participant_ids.find(
-            (id) => id !== user.id
-          )
-      )?.username ||
-      ""
-    }
-    onOpenGroupDetails={() => setShowGroupDetails(true)}
-  />
-)}
+      <p className="mt-3 text-sm leading-7 text-slate-400">
+        {description}
+      </p>
     </div>
-    {showProfileSettings && (
-      <ProfileSettings
-        user={user}
-        token={token}
-        onClose={() => setShowProfileSettings(false)}
-        onUpdated={handleProfileUpdated}
-      />
-    )}
-  </main>
-);}
+  );
+}

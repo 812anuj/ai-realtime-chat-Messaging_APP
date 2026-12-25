@@ -35,7 +35,7 @@ export default function LoginPage() {
       localStorage.setItem("access_token", data.access_token);
 
       // Navigate to the main application
-      router.push("/");
+      router.push("/dashboard");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Login failed. Please try again."
