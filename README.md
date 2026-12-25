@@ -1,26 +1,33 @@
 # AI Real-Time Chat Application
 
-A full-stack real-time chat application built with **Next.js, TypeScript, FastAPI, PostgreSQL, and Groq AI**. It supports real-time messaging, private and group conversations, user authentication, and AI-powered conversations.
+A full-stack, AI-powered real-time messaging application built with **Next.js, TypeScript, FastAPI, PostgreSQL, and Groq AI**. It provides secure authentication, private and group conversations, real-time communication, user profile management, and AI-powered conversations.
 
 ## Features
 
 - **User Authentication** – Secure registration and login using JWT and Argon2 password hashing.
 - **Real-Time Messaging** – Instant communication using WebSockets.
-- **Private & Group Chats** – Create conversations and manage participants.
+- **Private & Group Chats** – Create private conversations and group chats.
 - **Message Management** – Send, edit, and delete messages.
-- **Online Status** – Real-time typing indicators and user activity.
+- **Online Status** – Real-time online/offline presence and typing indicators.
 - **Read Receipts** – Track message read status.
-- **User Profiles** – Manage profile information and avatar uploads.
+- **User Profiles** – Update full name, bio, and profile information.
+- **Profile Picture Uploads** – Upload, display, and delete profile avatars.
+- **User Discovery** – Search users and start new conversations.
 - **AI Chat Assistant** – AI-powered conversations using Groq.
-- **Conversation Management** – Create, view, and delete AI conversations.
+- **AI Conversation Management** – Create, view, and delete AI conversations.
+- **Markdown Support** – Render AI responses with code blocks, tables, and syntax highlighting.
 
 ## Tech Stack
 
 ### Frontend
-- Next.js
-- React
+- Next.js 16
+- React 19
 - TypeScript
-- Tailwind CSS
+- Tailwind CSS 4
+- Lucide React
+- React Markdown
+- Remark GFM
+- Rehype Highlight
 
 ### Backend
 - Python
@@ -30,11 +37,17 @@ A full-stack real-time chat application built with **Next.js, TypeScript, FastAP
 - PyJWT
 - Argon2
 - WebSockets
+- Pillow (image processing)
 
 ### Database & AI
 - PostgreSQL
-- Neon
+- Neon PostgreSQL
 - Groq API
+
+### Deployment
+- Vercel – Frontend
+- Render – Backend
+- Neon – Database
 
 ## Project Architecture
 
@@ -48,13 +61,22 @@ ai-realtime-chat/
 │   │   ├── schemas/
 │   │   ├── database/
 │   │   └── main.py
+│   ├── uploads/
 │   ├── alembic/
 │   ├── requirements.txt
 │   └── README.md
 │
 ├── frontend/
 │   ├── app/
-│   ├── components/
+│   │   ├── components/
+│   │   │   ├── ai/
+│   │   │   ├── chat/
+│   │   │   ├── layout/
+│   │   │   ├── profile/
+│   │   │   └── users/
+│   │   ├── lib/
+│   │   ├── types/
+│   │   └── page.tsx
 │   ├── public/
 │   └── package.json
 │
@@ -88,6 +110,8 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=your_groq_model
 ```
 
+Use the exact database and application variable names expected by your backend configuration.
+
 ### Frontend
 
 Create a `.env.local` file inside the `frontend` directory.
@@ -101,7 +125,7 @@ For production, configure these variables in Vercel using your deployed backend 
 
 ## Local Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/812anuj/ai-realtime-chat.git
@@ -116,9 +140,10 @@ cd backend
 python -m venv venv
 ```
 
-Activate the virtual environment:
+Activate the virtual environment.
 
-**Windows:**
+**Windows PowerShell:**
+
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
@@ -129,21 +154,25 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Configure your `.env` file, then run database migrations:
+Configure your `.env` file and run database migrations:
 
 ```bash
 alembic upgrade head
 ```
 
-Start the backend:
+Start the FastAPI server:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Backend runs at `http://127.0.0.1:8000`.
+Backend runs at:
 
-API documentation: `http://127.0.0.1:8000/docs`.
+http://127.0.0.1:8000
+
+API documentation:
+
+http://127.0.0.1:8000/docs
 
 ### 3. Frontend Setup
 
@@ -161,14 +190,37 @@ Configure `.env.local`, then start the development server:
 npm run dev
 ```
 
-Frontend runs at `http://localhost:3000`.
+Frontend runs at:
+
+http://localhost:3000
+
+## Development Commands
+
+TypeScript validation:
+
+```bash
+npx tsc --noEmit
+```
+
+Production build:
+
+```bash
+npm run build
+```
+
+Start production server:
+
+```bash
+npm start
+```
 
 ## Security
 
 - Environment files containing secrets are excluded from Git.
-- Passwords are hashed using Argon2.
-- JWT is used for authentication.
-- Configure CORS with trusted frontend origins in production.
+- Passwords are securely hashed using Argon2.
+- JWT-based authentication protects user endpoints.
+- File uploads are validated for supported image formats and size.
+- CORS is configured for trusted frontend origins.
 
 ## Author
 
